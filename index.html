@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radio K</title>
+<meta name="theme-color" content="#14112b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radio K">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="splash"><svg viewBox="0 0 672 1456" preserveAspectRatio="xMidYMid slice"><image href="splash.jpg" width="672" height="1456"/><defs><radialGradient id="g1"><stop offset=".55" stop-color="#ffe9ad" stop-opacity="0"/><stop offset=".66" stop-color="#ffe9ad" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9ad" stop-opacity="0"/></radialGradient><radialGradient id="g2"><stop offset="0" stop-color="#ffbe6b" stop-opacity=".8"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient></defs><circle class="halo" cx="335" cy="605" r="295" fill="url(#g1)"/><circle class="luz" style="animation-delay:-0s" cx="328" cy="1285" r="120" fill="url(#g2)"/><circle class="luz" style="animation-delay:-0.4s" cx="30" cy="940" r="50" fill="url(#g2)"/><circle class="luz" style="animation-delay:-0.9s" cx="117" cy="922" r="46" fill="url(#g2)"/><circle class="luz" style="animation-delay:-0.2s" cx="30" cy="1118" r="48" fill="url(#g2)"/><path class="estrella" style="animation-delay:-1.25s" d="M88 111l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.48s" d="M215 221l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.59s" d="M402 87l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.88s" d="M560 181l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.48s" d="M620 321l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.84s" d="M140 381l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-0.06s" d="M505 291l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-0.93s" d="M330 291l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.89s" d="M60 511l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.30s" d="M640 81l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-1.80s" d="M436 274l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><path class="estrella" style="animation-delay:-0.23s" d="M285 51l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fff4cf"/><g class="ondas" fill="none" stroke="#cdeeff" stroke-width="7" stroke-linecap="round"><path d="M482 462q-18 23 0 48"/><path d="M462 447q-30 38 0 76"/><path d="M442 432q-42 53 0 106"/><path d="M566 462q18 23 0 48"/><path d="M586 447q30 38 0 76"/><path d="M606 432q42 53 0 106"/></g><g class="bambu" style="animation-delay:0.0s"><path transform="translate(650,560) rotate(-20)" d="M0 0q18-12 46 0-28 12-46 0z" fill="#7fae7a"/></g><g class="bambu" style="animation-delay:0.35s"><path transform="translate(700,780) rotate(-20)" d="M0 0q18-12 46 0-28 12-46 0z" fill="#7fae7a"/></g><g class="bambu" style="animation-delay:0.7s"><path transform="translate(620,330) rotate(-20)" d="M0 0q18-12 46 0-28 12-46 0z" fill="#7fae7a"/></g><g class="bambu" style="animation-delay:1.0499999999999998s"><path transform="translate(710,1020) rotate(-20)" d="M0 0q18-12 46 0-28 12-46 0z" fill="#7fae7a"/></g><g class="bambu" style="animation-delay:1.4s"><path transform="translate(560,120) rotate(-20)" d="M0 0q18-12 46 0-28 12-46 0z" fill="#7fae7a"/></g></svg><div class="titulo"><h1>Radio K</h1><p>라디오 · ラジオ</p></div><p class="firma"></p></div>
+<main>
+  <header><div id="arte"></div><h1>Radio K</h1><button id="bAjustes" class="redondo" data-aria="ajustes">⚙</button></header>
+  <ul id="lista"></ul>
+  <button id="bAnadir" class="principal">＋ <span data-t="anadir"></span></button>
+</main>
+<footer id="player">
+  <div class="txt"><b id="nombre"></b><span id="estado"></span></div>
+  <div id="eq"><i></i><i></i><i></i><i></i><i></i></div>
+  <button id="bPlay" aria-label="Play / Stop">▶</button>
+</footer>
+<div id="velo" hidden></div>
+<section id="hAnadir" class="hoja">
+  <h2 id="tAnadir"></h2>
+  <form id="fBuscar"><input id="q" type="search" data-ph="buscar" autocomplete="off"><ul id="resultados"></ul></form>
+  <form id="fManual" novalidate>
+    <p class="sub" data-t="porurl"></p>
+    <input id="n" data-ph="nombre">
+    <input id="u" type="url" placeholder="https://…" autocapitalize="off" autocorrect="off">
+    <input id="d" data-ph="ciudad">
+    <button class="principal" data-t="guardar"></button>
+  </form>
+  <button class="cerrar" data-t="cerrar"></button>
+</section>
+<section id="hAjustes" class="hoja">
+  <h2 data-t="ajustes"></h2>
+  <h3 data-t="idioma"></h3><div class="opciones" id="opIdioma"></div>
+  <h3 data-t="tema"></h3><div class="opciones" id="opTema"></div>
+  <div id="ayuda"></div>
+  <p class="firma"></p>
+  <button class="cerrar" data-t="cerrar"></button>
+</section>
+<audio id="audio" preload="none" playsinline></audio>
+<script src="config.js"></script>
+<script src="idiomas.js"></script>
+<script src="temas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
