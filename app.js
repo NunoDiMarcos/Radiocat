@@ -82,12 +82,19 @@
   function llano(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   // Favoritas primero; dentro de cada grupo se respeta el orden en que se añadieron
   function ordenadas() { return lista.filter(function (e) { return e.fav; }).concat(lista.filter(function (e) { return !e.fav; })); }
+  var soloFav = leer("radioK.solofav") === "1";
+  function verFavoritas(si) { soloFav = si; escribir("radioK.solofav", si ? "1" : "0"); pintar(); }
   function pintar() {
     $("lista").innerHTML = "";
     var q = llano($("filtro").value.trim());
-    var visibles = ordenadas().filter(function (e) { return llano(e.nombre + " " + (e.nota || "")).indexOf(q) >= 0; });
+    var favs = lista.filter(function (e) { return e.fav; }).length;
+    $("vistas").hidden = !lista.length;
+    $("vTodas").className = soloFav ? "" : "si"; $("vFav").className = soloFav ? "si" : "";
+    $("vFav").textContent = "★ " + t("favoritas") + " (" + favs + ")";
+    var visibles = ordenadas().filter(function (e) { return !soloFav || e.fav; }).filter(function (e) { return llano(e.nombre + " " + (e.nota || "")).indexOf(q) >= 0; });
     $("filtro").hidden = !lista.length;
     $("vacio").hidden = !(lista.length && !visibles.length);
+    $("vacio").textContent = t(soloFav && !favs ? "sinfav" : "nocoincide");
     visibles.forEach(function (e) {
       var i = lista.indexOf(e);
       var li = nodo("li", "fila" + (actual && actual.url === e.url ? " actual" : ""));
@@ -137,7 +144,8 @@
   function alternar() { if (quiere) parar(); else if (actual || lista[0]) sintonizar(actual || ordenadas()[0]); }
   function saltar(paso) {
     if (!lista.length) return;
-    var orden = ordenadas();
+    var orden = ordenadas().filter(function (e) { return !soloFav || e.fav; });
+    if (!orden.length) orden = ordenadas();
     var i = orden.findIndex(function (e) { return actual && e.url === actual.url; });
     sintonizar(orden[(i + paso + orden.length) % orden.length]);
   }
@@ -179,7 +187,7 @@
   $("velo").onclick = cerrar;
   // Selector de temas: panel bajo, encima del reproductor, para ver el cambio al momento
   function colocarTemas() { $("hTemas").style.bottom = "calc(env(safe-area-inset-bottom) + " + ($("player").offsetHeight + 22) + "px)"; }
-  $("bTemas").onclick = function () {
+  $("bPintar").onclick = $("bTemas").onclick = function () {
     cerrar(); window.scrollTo(0, 0); colocarTemas(); abrir("hTemas"); $("velo").classList.add("claro");
     var si = $("opTema").querySelector(".si"); if (si) $("opTema").scrollLeft = si.offsetLeft - 120;
   };
@@ -187,7 +195,7 @@
   document.querySelectorAll("section.hoja > .cerrar").forEach(function (b) { b.onclick = cerrar; });
   function anadir(e) {
     if (lista.some(function (x) { return x.url === e.url; })) return alert(t("repetida"));
-    lista.push(e); guardar(); pintar(); cerrar();
+    lista.push(e); soloFav = false; guardar(); pintar(); cerrar();
   }
   $("fManual").onsubmit = function (ev) {
     ev.preventDefault();
@@ -261,6 +269,8 @@
 
   /* ---------- Copia de seguridad ---------- */
   $("filtro").oninput = pintar;
+  $("vTodas").onclick = function () { verFavoritas(false); };
+  $("vFav").onclick = function () { verFavoritas(true); };
   $("bCopiar").onclick = function () {
     var nombre = "radio-k-copia-" + new Date().toISOString().slice(0, 10) + ".txt";
     var texto = JSON.stringify({ app: "Radio K", emisoras: lista }, null, 2);

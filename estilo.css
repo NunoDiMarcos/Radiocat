@@ -116,3 +116,10 @@ input:focus{outline:2px solid var(--acento)}
 .probar{width:44px;height:44px;border-radius:50%;background:var(--panel);color:var(--acento);flex:none}
 .sumar{padding:10px 14px;border-radius:30px;background:var(--acento);color:var(--sobre);font-weight:600;flex:none}
 #resultados .aviso{padding:14px 0}
+#bPintar{right:64px;font-size:18px}
+#vistas{margin-bottom:10px}#vistas button{flex:1;padding:9px}
+.version{color:var(--gris);font-size:12px;text-align:center;margin-top:4px}
+#opTema{gap:7px}
+#opTema button{flex-basis:60px;gap:3px;padding:3px;font-size:10px;border-radius:13px}
+#opTema img{width:52px;height:52px;border-radius:11px}
+#hTemas{padding:8px 8px 0}#hTemas .cerrar{padding:7px}
