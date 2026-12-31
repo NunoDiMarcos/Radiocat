@@ -29,7 +29,12 @@
 <div id="velo" hidden></div>
 <section id="hAnadir" class="hoja">
   <h2 id="tAnadir"></h2>
-  <form id="fBuscar"><input id="q" type="search" data-ph="buscar" autocomplete="off"><ul id="resultados"></ul></form>
+  <form id="fBuscar" action="#">
+    <p class="sub" data-t="buscainfo"></p>
+    <div class="linea"><input id="q" type="search" data-ph="buscar" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="bBuscar" data-t="bbuscar"></button></div>
+    <div id="rapidas" class="opciones"></div>
+    <ul id="resultados" aria-live="polite"></ul>
+  </form>
   <form id="fManual" novalidate>
     <p class="sub" data-t="porurl"></p>
     <input id="n" data-ph="nombre">

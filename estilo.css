@@ -47,7 +47,6 @@ input:focus{outline:2px solid var(--acento)}
 .opciones{display:flex;flex-wrap:wrap;gap:8px}
 .opciones button{padding:10px 18px;border-radius:30px;background:var(--panel)}
 .opciones button.si{background:var(--acento);color:var(--sobre);font-weight:600}
-#resultados button{display:block;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--borde)}
 #resultados li{color:var(--gris)}
 .sub{margin:18px 0 10px}
 .cerrar{width:100%;padding:16px;color:var(--gris);margin-top:8px}
@@ -103,3 +102,12 @@ input:focus{outline:2px solid var(--acento)}
 @keyframes parpadeo{from{opacity:.35}to{opacity:1}}
 @keyframes giro{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.linea{display:flex;gap:8px;margin-bottom:10px}.linea input{margin:0;flex:1;min-width:0}
+#bBuscar{padding:0 18px;border-radius:14px;background:var(--acento);color:var(--sobre);font-weight:600}
+.opciones a{padding:10px 18px;border-radius:30px;background:var(--panel);color:var(--texto);text-decoration:none}
+.resultado{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--borde)}
+.resultado .info{flex:1;min-width:0;color:var(--texto)}
+.resultado b,.resultado span{display:block;overflow-wrap:anywhere}.resultado span{font-size:14px;color:var(--gris)}
+.probar{width:44px;height:44px;border-radius:50%;background:var(--panel);color:var(--acento);flex:none}
+.sumar{padding:10px 14px;border-radius:30px;background:var(--acento);color:var(--sobre);font-weight:600;flex:none}
+#resultados .aviso{padding:14px 0}

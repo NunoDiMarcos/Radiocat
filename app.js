@@ -100,6 +100,7 @@
     });
     $("nombre").textContent = actual ? actual.nombre : t("elige");
     $("bPlay").textContent = quiere ? "■" : "▶";
+    marcarPruebas();
   }
   function sintonizar(e) { actual = e; quiere = true; reintentos = 0; arrancar(); pintar(); }
   function arrancar() {
@@ -189,32 +190,65 @@
     lista[editando] = e; guardar(); cerrar();
     if (sonaba && quiere) sintonizar(e); else { if (sonaba) actual = e; pintar(); }
   };
-  var SERVIDORES = ["de1", "de2", "fi1"];
-  function consultar(texto, n) {
-    return fetch("https://" + SERVIDORES[n] + ".api.radio-browser.info/json/stations/search?limit=30&hidebroken=true&is_https=true&order=clickcount&reverse=true&name=" + encodeURIComponent(texto))
+  /* ---------- Buscador online (radio-browser) ---------- */
+  var SERVIDORES = ["de1", "fi1", "de2", "nl1", "all"], turno = 0, espera = null;
+  function pedir(servidor, texto) {
+    var corte = new AbortController(), t0 = setTimeout(function () { corte.abort(); }, 9000);
+    return fetch("https://" + servidor + ".api.radio-browser.info/json/stations/search?limit=40&hidebroken=true&is_https=true&order=clickcount&reverse=true&name=" + encodeURIComponent(texto), { signal: corte.signal })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .catch(function (err) { if (n + 1 < SERVIDORES.length) return consultar(texto, n + 1); throw err; });
+      .finally(function () { clearTimeout(t0); });
   }
-  $("fBuscar").onsubmit = function (ev) {
-    ev.preventDefault();
-    var texto = $("q").value.trim(), ul = $("resultados");
-    if (!texto) return;
-    $("q").blur(); ul.textContent = t("buscando");
-    consultar(texto, 0).then(function (res) {
-      res = res.filter(function (s) { return /^https:/i.test(s.url_resolved || ""); });
+  // Se pregunta a todos a la vez y vale el primero que conteste
+  function consultar(texto) { return Promise.any(SERVIDORES.map(function (s) { return pedir(s, texto); })); }
+  function aviso(clave, texto) {
+    var ul = $("resultados"); ul.innerHTML = "";
+    ul.appendChild(nodo("li", "aviso", t(clave)));
+    if (clave === "buscando") return;
+    var li = nodo("li", "opciones");
+    var r = nodo("button", "", t("reintentar")); r.type = "button"; r.onclick = function () { buscar(); };
+    var g = nodo("a", "", t("google")); g.target = "_blank"; g.rel = "noopener";
+    g.href = "https://www.google.com/search?q=" + encodeURIComponent(texto + " radio url streaming directo");
+    li.appendChild(r); li.appendChild(g); ul.appendChild(li);
+  }
+  function marcarPruebas() {
+    document.querySelectorAll("#resultados .probar").forEach(function (b) {
+      var si = quiere && actual && actual.url === b.dataset.url;
+      b.textContent = si ? "■" : "▶"; b.setAttribute("aria-label", t(si ? "parar" : "escuchar"));
+    });
+  }
+  function buscar() {
+    clearTimeout(espera);
+    var texto = $("q").value.trim(), n = ++turno;
+    if (texto.length < 2) { $("resultados").innerHTML = ""; return; }
+    aviso("buscando", texto);
+    consultar(texto).then(function (res) {
+      if (n !== turno) return;
+      var vistas = {};
+      res = res.filter(function (s) { var u = s.url_resolved || ""; if (!/^https:/i.test(u) || vistas[u]) return false; return (vistas[u] = true); });
       res.sort(function (a, b) { return (b.countrycode === "ES") - (a.countrycode === "ES"); });
-      ul.innerHTML = "";
-      if (!res.length) { ul.textContent = t("nada"); return; }
+      if (!res.length) return aviso("nada", texto);
+      var ul = $("resultados"); ul.innerHTML = "";
       res.forEach(function (s) {
-        var li = nodo("li"), b = nodo("button"); b.type = "button";
-        b.appendChild(nodo("div", "", s.name.trim()));
-        b.appendChild(nodo("div", "sub", [s.state || s.country, s.codec].filter(Boolean).join(" · ")));
-        b.lastChild.style.margin = "0";
-        b.onclick = function () { anadir({ nombre: s.name.trim(), url: s.url_resolved, nota: s.state || s.country }); };
-        li.appendChild(b); ul.appendChild(li);
+        var e = { nombre: s.name.trim(), url: s.url_resolved, nota: s.state || s.country || "" };
+        var li = nodo("li", "resultado"), info = nodo("div", "info");
+        info.appendChild(nodo("b", "", e.nombre)); info.appendChild(nodo("span", "", [e.nota, s.codec].filter(Boolean).join(" · ")));
+        var p = nodo("button", "probar"); p.type = "button"; p.dataset.url = e.url;
+        p.onclick = function () { if (quiere && actual && actual.url === e.url) parar(); else sintonizar(e); };
+        var mas = nodo("button", "sumar", "＋ " + t("sumar")); mas.type = "button";
+        mas.onclick = function () { anadir(e); };
+        li.appendChild(p); li.appendChild(info); li.appendChild(mas); ul.appendChild(li);
       });
-    }).catch(function () { ul.textContent = t("sinred"); });
-  };
+      marcarPruebas();
+    }).catch(function () { if (n === turno) aviso("sinred", texto); });
+  }
+  $("fBuscar").onsubmit = function (ev) { ev.preventDefault(); $("q").blur(); buscar(); };
+  // Busca solo al dejar de escribir, sin tener que pulsar nada
+  $("q").oninput = function () { clearTimeout(espera); espera = setTimeout(buscar, 700); };
+  ["COPE", "Cadena SER", "Onda Cero", "RNE", "Los 40", "Cadena 100"].forEach(function (nombre) {
+    var b = nodo("button", "", nombre); b.type = "button";
+    b.onclick = function () { $("q").value = nombre; $("q").blur(); buscar(); };
+    $("rapidas").appendChild(b);
+  });
 
   /* ---------- Copia de seguridad ---------- */
   $("filtro").oninput = pintar;
