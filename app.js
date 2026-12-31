@@ -81,10 +81,25 @@
   // Sin tildes ni mayúsculas, para buscar
   function llano(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   // Favoritas primero; dentro de cada grupo se respeta el orden en que se añadieron
-  function ordenadas() { return lista.filter(function (e) { return e.fav; }).concat(lista.filter(function (e) { return !e.fav; })); }
+  function ordenadas() { return lista.slice(); }
+  if (!leer("radioK.ordenado")) {
+    lista = lista.filter(function (e) { return e.fav; }).concat(lista.filter(function (e) { return !e.fav; }));
+    if (escribir(CLAVE, JSON.stringify(lista))) escribir("radioK.ordenado", "1");
+  }
+  // Logo de la emisora; si no hay o no carga, sus iniciales
+  function logoValido(u) { return typeof u === "string" && /^(https:\/\/|data:image\/)/i.test(u); }
+  function ponerLogo(caja, e) {
+    var palabras = String(e.nombre || "").trim().split(/\s+/);
+    caja.textContent = ((palabras[0] || "").charAt(0) + (palabras[1] || "").charAt(0)).toUpperCase() || "♪";
+    if (!logoValido(e.logo)) return;
+    var img = new Image(); img.alt = ""; img.draggable = false;
+    img.onload = function () { caja.textContent = ""; caja.appendChild(img); };
+    img.src = e.logo;
+  }
   var soloFav = leer("radioK.solofav") === "1";
   function verFavoritas(si) { soloFav = si; escribir("radioK.solofav", si ? "1" : "0"); pintar(); }
   function pintar() {
+    if (arrastre) return;
     $("lista").innerHTML = "";
     var q = llano($("filtro").value.trim());
     var favs = lista.filter(function (e) { return e.fav; }).length;
@@ -98,7 +113,9 @@
     visibles.forEach(function (e) {
       var i = lista.indexOf(e);
       var li = nodo("li", "fila" + (actual && actual.url === e.url ? " actual" : ""));
-      var b = nodo("button"); b.appendChild(nodo("b", "", e.nombre)); b.appendChild(nodo("span", "", e.nota || "Online"));
+      var b = nodo("button"), logo = nodo("span", "logo"), texto = nodo("span", "datos"); ponerLogo(logo, e);
+      texto.appendChild(nodo("b", "", e.nombre)); texto.appendChild(nodo("span", "", e.nota || "Online"));
+      b.appendChild(logo); b.appendChild(texto); li._e = e;
       b.onclick = function () { sintonizar(e); };
       var m = nodo("button", "mas", "•••"); m.setAttribute("aria-label", t("editar") + " " + e.nombre);
       m.onclick = function () { abrirFormulario(i); };
@@ -172,6 +189,7 @@
     $("q").value = ""; $("resultados").innerHTML = "";
     $("n").value = e.nombre || ""; $("u").value = e.url || ""; $("d").value = e.nota || "";
     var viejo = $("borrar"); if (viejo) viejo.remove();
+    logoNuevo = e.logo || ""; verLogo();
     if (i >= 0) {
       var b = nodo("button", "cerrar", t("borrar")); b.id = "borrar"; b.type = "button"; b.style.color = "#ff9d8f";
       b.onclick = function () {
@@ -198,9 +216,31 @@
     if (lista.some(function (x) { return x.url === e.url; })) return alert(t("repetida"));
     lista.push(e); soloFav = false; guardar(); pintar(); cerrar();
   }
+  // Logo elegido a mano: se recorta en cuadrado y se guarda pequeño
+  var logoNuevo = "";
+  function verLogo() { ponerLogo($("vistaLogo"), { nombre: $("n").value, logo: logoNuevo }); $("bSinLogo").hidden = !logoNuevo; }
+  $("n").oninput = verLogo;
+  $("bLogo").onclick = function () { $("fLogo").value = ""; $("fLogo").click(); };
+  $("bSinLogo").onclick = function () { logoNuevo = ""; verLogo(); };
+  $("fLogo").onchange = function () {
+    var archivo = this.files[0];
+    if (!archivo) return;
+    var img = new Image(), url = URL.createObjectURL(archivo);
+    img.onload = function () {
+      var c = document.createElement("canvas"), lado = Math.min(img.width, img.height);
+      c.width = c.height = 128;
+      c.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 128, 128);
+      logoNuevo = c.toDataURL("image/png");
+      if (logoNuevo.length > 40000) logoNuevo = c.toDataURL("image/jpeg", .85);
+      URL.revokeObjectURL(url); verLogo();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); alert(t("logomal")); };
+    img.src = url;
+  };
   $("fManual").onsubmit = function (ev) {
     ev.preventDefault();
     var e = { nombre: $("n").value.trim(), url: $("u").value.trim(), nota: $("d").value.trim() };
+    if (logoNuevo) e.logo = logoNuevo;
     if (!e.nombre || !/^https:\/\/.+/i.test(e.url)) return alert(t("falta"));
     if (editando < 0) return anadir(e);
     var sonaba = actual && actual.url === lista[editando].url;
@@ -248,6 +288,7 @@
       var ul = $("resultados"); ul.innerHTML = "";
       res.forEach(function (s) {
         var e = { nombre: s.name.trim(), url: s.url_resolved, nota: s.state || s.country || "" };
+        if (/^https:/i.test(s.favicon || "")) e.logo = s.favicon;
         var li = nodo("li", "resultado"), info = nodo("div", "info");
         info.appendChild(nodo("b", "", e.nombre)); info.appendChild(nodo("span", "", [e.nota, s.codec].filter(Boolean).join(" · ")));
         var p = nodo("button", "probar"); p.type = "button"; p.dataset.url = e.url;
@@ -267,6 +308,65 @@
     b.onclick = function () { $("q").value = nombre; $("q").blur(); buscar(); };
     $("rapidas").appendChild(b);
   });
+
+  /* ---------- Ordenar: mantener pulsada una tarjeta y moverla ---------- */
+  var arrastre = null, pulsacion = null, sinClic = false;
+  function empezar(li, x, y) {
+    var r = li.getBoundingClientRect();
+    arrastre = { li: li, dx: x - r.left, dy: y - r.top, x: x, y: y, reloj: setInterval(rodar, 30) };
+    sinClic = true; li.classList.add("arrastrando"); $("lista").classList.add("ordenando");
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+  function seguir() {
+    var a = arrastre, li = a.li;
+    var debajo = document.elementFromPoint(a.x, a.y), otro = debajo && debajo.closest("#lista .fila");
+    if (otro && otro !== li) {
+      // Se mueven las demás, nunca la que se arrastra: así no se pierde el dedo
+      var despues = li.compareDocumentPosition(otro) & Node.DOCUMENT_POSITION_FOLLOWING;
+      if (despues) { while (li.nextSibling) { var s = li.nextSibling; li.parentNode.insertBefore(s, li); if (s === otro) break; } }
+      else { var ref = li.nextSibling; while (li.previousSibling) { var p = li.previousSibling; li.parentNode.insertBefore(p, ref); ref = p; if (p === otro) break; } }
+    }
+    li.style.transform = "";
+    var r = li.getBoundingClientRect();
+    li.style.transform = "translate(" + (a.x - a.dx - r.left) + "px," + (a.y - a.dy - r.top) + "px) scale(1.04)";
+  }
+  // Cerca del borde, la lista se desplaza sola
+  function rodar() {
+    var ul = $("lista"), r = ul.getBoundingClientRect(), antes = ul.scrollTop;
+    if (arrastre.y > r.bottom - 34) ul.scrollTop += 7; else if (arrastre.y < r.top + 34) ul.scrollTop -= 7;
+    if (ul.scrollTop !== antes) seguir();
+  }
+  function soltar() {
+    clearTimeout(pulsacion && pulsacion.reloj); pulsacion = null;
+    if (!arrastre) return;
+    clearInterval(arrastre.reloj);
+    var nuevas = Array.prototype.map.call($("lista").children, function (li) { return li._e; });
+    // Con filtro o en favoritas, solo se reordenan los huecos de las que se ven
+    var huecos = nuevas.map(function (e) { return lista.indexOf(e); }).sort(function (a, b) { return a - b; });
+    huecos.forEach(function (i, n) { lista[i] = nuevas[n]; });
+    arrastre = null; $("lista").classList.remove("ordenando"); guardar(); pintar();
+    setTimeout(function () { sinClic = false; }, 350);
+  }
+  function abajo(ev, x, y) {
+    var li = ev.target.closest(".fila");
+    if (!li || ev.target.closest(".fav, .mas") || arrastre) return;
+    sinClic = false;
+    pulsacion = { x: x, y: y, reloj: setTimeout(function () { pulsacion = null; empezar(li, x, y); }, 420) };
+  }
+  function mover(ev, x, y) {
+    if (arrastre) { ev.preventDefault(); arrastre.x = x; arrastre.y = y; seguir(); }
+    else if (pulsacion && Math.abs(x - pulsacion.x) + Math.abs(y - pulsacion.y) > 10) { clearTimeout(pulsacion.reloj); pulsacion = null; }
+  }
+  var zona = $("lista"), ultimoToque = 0;
+  zona.addEventListener("touchstart", function (ev) { ultimoToque = Date.now(); if (ev.touches.length === 1) abajo(ev, ev.touches[0].clientX, ev.touches[0].clientY); }, { passive: true });
+  zona.addEventListener("touchmove", function (ev) { mover(ev, ev.touches[0].clientX, ev.touches[0].clientY); }, { passive: false });
+  zona.addEventListener("touchend", soltar);
+  zona.addEventListener("touchcancel", soltar);
+  zona.addEventListener("mousedown", function (ev) { if (ev.button === 0 && Date.now() - ultimoToque > 800) abajo(ev, ev.clientX, ev.clientY); });
+  document.addEventListener("mousemove", function (ev) { mover(ev, ev.clientX, ev.clientY); });
+  document.addEventListener("mouseup", soltar);
+  zona.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  zona.addEventListener("click", function (ev) { if (sinClic) { ev.stopPropagation(); ev.preventDefault(); sinClic = false; } }, true);
 
   /* ---------- Copia de seguridad ---------- */
   $("filtro").oninput = pintar;
@@ -301,8 +401,8 @@
       datos.forEach(function (x) {
         if (!x || typeof x.nombre !== "string" || typeof x.url !== "string" || !/^https:\/\/.+/i.test(x.url)) return;
         var ya = lista.find(function (y) { return y.url === x.url; });
-        if (ya) { ya.fav = ya.fav || !!x.fav; return; }
-        lista.push({ nombre: x.nombre, url: x.url, nota: typeof x.nota === "string" ? x.nota : "", fav: !!x.fav }); nuevas++;
+        if (ya) { ya.fav = ya.fav || !!x.fav; if (!ya.logo && logoValido(x.logo)) ya.logo = x.logo; return; }
+        lista.push({ nombre: x.nombre, url: x.url, nota: typeof x.nota === "string" ? x.nota : "", fav: !!x.fav, logo: logoValido(x.logo) ? x.logo : undefined }); nuevas++;
       });
       guardar(); pintar(); alert(t("recuperadas").replace("{n}", nuevas));
     };
