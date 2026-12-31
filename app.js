@@ -44,12 +44,14 @@
       });
     }
     rellenar("opIdioma", [["es", "Español"], ["en", "English"]], idioma, function (v) { idioma = v; escribir("radioK.idioma", v); traducir(); });
+    var corrido = $("opTema").scrollLeft;
     rellenar("opTema", window.LISTA_TEMAS.filter(function (id) { return window.TEMAS[id]; })
       .map(function (id) { return [id, window.TEMAS[id].nombre[idioma]]; }), tema, function (v) { ponerTema(v); escribir("radioK.tema", v); opciones(); });
     Array.prototype.forEach.call($("opTema").children, function (b, n) {
       var img = new Image(); img.alt = ""; img.src = "mini-" + window.LISTA_TEMAS.filter(function (id) { return window.TEMAS[id]; })[n] + ".jpg";
       b.insertBefore(img, b.firstChild);
     });
+    $("opTema").scrollLeft = corrido;
   }
 
   /* ---------- Temas ---------- */
@@ -151,7 +153,7 @@
   function abrir(id) { $(id).classList.add("abierta"); $("velo").hidden = false; }
   function cerrar() {
     document.querySelectorAll("section.hoja").forEach(function (h) { h.classList.remove("abierta"); });
-    $("velo").hidden = true; if (document.activeElement) document.activeElement.blur();
+    $("velo").hidden = true; $("velo").classList.remove("claro"); if (document.activeElement) document.activeElement.blur();
   }
   function abrirFormulario(i) {
     editando = i;
@@ -175,6 +177,13 @@
   $("bAnadir").onclick = function () { abrirFormulario(-1); };
   $("bAjustes").onclick = function () { abrir("hAjustes"); };
   $("velo").onclick = cerrar;
+  // Selector de temas: panel bajo, encima del reproductor, para ver el cambio al momento
+  function colocarTemas() { $("hTemas").style.bottom = "calc(env(safe-area-inset-bottom) + " + ($("player").offsetHeight + 22) + "px)"; }
+  $("bTemas").onclick = function () {
+    cerrar(); window.scrollTo(0, 0); colocarTemas(); abrir("hTemas"); $("velo").classList.add("claro");
+    var si = $("opTema").querySelector(".si"); if (si) $("opTema").scrollLeft = si.offsetLeft - 120;
+  };
+  if (window.ResizeObserver) new ResizeObserver(colocarTemas).observe($("player"));
   document.querySelectorAll("section.hoja > .cerrar").forEach(function (b) { b.onclick = cerrar; });
   function anadir(e) {
     if (lista.some(function (x) { return x.url === e.url; })) return alert(t("repetida"));

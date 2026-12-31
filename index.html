@@ -47,7 +47,7 @@
 <section id="hAjustes" class="hoja">
   <h2 data-t="ajustes"></h2>
   <h3 data-t="idioma"></h3><div class="opciones" id="opIdioma"></div>
-  <h3 data-t="tema"></h3><div class="opciones" id="opTema"></div>
+  <h3 data-t="tema"></h3><div class="opciones"><button type="button" id="bTemas" data-t="cambiartema"></button></div>
   <h3 data-t="copia"></h3>
   <p class="sub" data-t="copiainfo"></p>
   <div class="opciones"><button type="button" id="bCopiar" data-t="copiar"></button><button type="button" id="bRecuperar" data-t="recuperar"></button></div>
@@ -55,6 +55,10 @@
   <div id="ayuda"></div>
   <p class="firma"></p>
   <button class="cerrar" data-t="cerrar"></button>
+</section>
+<section id="hTemas" class="hoja">
+  <div id="opTema"></div>
+  <button class="cerrar" data-t="listo"></button>
 </section>
 <audio id="audio" preload="none" playsinline></audio>
 <script src="config.js"></script>

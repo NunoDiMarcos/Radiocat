@@ -86,9 +86,14 @@ input:focus{outline:2px solid var(--acento)}
 .nota{animation:nota 2.6s ease-out infinite}
 .cargando-fx{opacity:0}.conectando #arte .cargando-fx{opacity:1}
 .giro{transform-box:fill-box;transform-origin:center;animation:giro 1s linear infinite}
-#opTema{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#opTema button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:18px;font-size:13px;line-height:1.2}
-#opTema img{width:100%;aspect-ratio:1;border-radius:13px;object-fit:cover}
+#opTema{display:flex;gap:10px;overflow-x:auto;position:relative;padding:2px 2px 6px;scroll-behavior:smooth}
+#opTema button{flex:0 0 78px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px;border-radius:16px;background:var(--panel);font-size:11px;line-height:1.15}
+#opTema button.si{background:var(--acento);color:var(--sobre);font-weight:600}
+#opTema img{width:70px;height:70px;border-radius:13px;object-fit:cover}
+#hTemas{left:12px;right:12px;padding:12px 12px 4px;border-radius:24px;border:1px solid var(--borde);max-width:576px}
+#hTemas:not(.abierta){transform:translateY(200%)}
+#hTemas .cerrar{margin:0;padding:10px;color:var(--acento);font-weight:600}
+#velo.claro{background:transparent}
 .oculta #arte *,.oculta #splash *,.oculta #player::before{animation-play-state:paused!important}
 @keyframes cae{0%{opacity:0;transform:translate(0,-60px)}15%,80%{opacity:.95}100%{opacity:0;transform:translate(-70px,260px)}}
 @keyframes vapor{0%{opacity:0;transform:translateY(20px)}40%{opacity:.5}100%{opacity:0;transform:translateY(-70px)}}

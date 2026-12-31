@@ -1,5 +1,5 @@
 // Temas instalados. Para añadir uno: crea tema-<id>.js y pon su id aquí. El primero es el de reserva.
-window.LISTA_TEMAS = ["tejado", "joseon", "ramen", "muralla", "nube", "monaco", "ecuador", "murcia", "pr"];
+window.LISTA_TEMAS = ["tejado", "joseon", "ramen", "muralla", "nube", "monaco", "ecuador", "murcia", "pr", "walkman"];
 window.TEMAS = {};
 window.registrarTema = function (t) { window.TEMAS[t.id] = t; };
 
