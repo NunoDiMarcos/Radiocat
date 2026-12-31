@@ -13,7 +13,11 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<div id="visor" role="button" aria-label="Cerrar" hidden></div>
+<div id="visor" hidden>
+  <div id="visorArte"></div>
+  <button id="vCerrar" class="redondo" aria-label="Cerrar">✕</button>
+  <div id="visorPie"><div class="txt"><b id="vNombre"></b><span id="vEstado"></span></div><button id="vPlay" aria-label="Play / Stop">▶</button></div>
+</div>
 <div id="splash"><div class="titulo"><h1>Radio K</h1><p>라디오 · ラジオ</p></div><p class="firma"></p></div>
 <main>
   <header><div id="arte"></div><h1>Radio K</h1><button id="bPintar" class="redondo" data-aria="cambiartema">🎨</button><button id="bAjustes" class="redondo" data-aria="ajustes">⚙</button></header>
@@ -28,6 +32,7 @@
 <footer id="player">
   <div class="txt"><b id="nombre"></b><span id="estado"></span></div>
   <div id="eq"><i></i><i></i><i></i><i></i><i></i></div>
+  <button id="bGato" data-aria="modogato">⛶</button>
   <button id="bPlay" aria-label="Play / Stop">▶</button>
 </footer>
 <div id="velo" hidden></div>
@@ -58,7 +63,7 @@
   <input id="fichero" type="file" accept=".txt,.json,text/plain,application/json" hidden>
   <div id="ayuda"></div>
   <p class="firma"></p>
-  <p class="version">Radio K · v10</p>
+  <p class="version">Radio K · v11</p>
   <button class="cerrar" data-t="cerrar"></button>
 </section>
 <section id="hTemas" class="hoja">

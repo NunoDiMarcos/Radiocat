@@ -20,7 +20,7 @@
   }
   // fase: parado | conectando | sonando | error
   function estado(clave, fase) {
-    claveEstado = clave; $("estado").textContent = t(clave);
+    claveEstado = clave; $("estado").textContent = $("vEstado").textContent = t(clave);
     ["parado", "conectando", "sonando", "error"].forEach(function (f) { document.body.classList.toggle(f, f === fase); });
   }
 
@@ -32,7 +32,7 @@
     document.querySelectorAll("[data-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.dataset.aria)); });
     $("ayuda").innerHTML = t("ayuda");
     document.querySelectorAll(".firma").forEach(function (p) { p.textContent = window.CREADOR ? t("creado") + " " + window.CREADOR : ""; });
-    $("estado").textContent = t(claveEstado);
+    $("estado").textContent = $("vEstado").textContent = t(claveEstado);
     pintar(); opciones();
   }
   function opciones() {
@@ -108,7 +108,8 @@
       li.appendChild(b); li.appendChild(f); li.appendChild(m); $("lista").appendChild(li);
     });
     $("nombre").textContent = actual ? actual.nombre : t("elige");
-    $("bPlay").textContent = quiere ? "■" : "▶";
+    $("vNombre").textContent = $("nombre").textContent;
+    $("bPlay").textContent = $("vPlay").textContent = quiere ? "■" : "▶";
     marcarPruebas();
   }
   function sintonizar(e) { actual = e; quiere = true; reintentos = 0; arrancar(); pintar(); }
@@ -329,9 +330,18 @@
     img.onload = img.onerror = mostrar; img.src = def.imagen;
   }
   $("splash").onclick = quitarSplash;
-  // Tocar la imagen: el tema a pantalla completa. Otro toque lo cierra; la radio no se para.
-  $("arte").onclick = function () { var v = $("visor"); v.innerHTML = window.TEMAS[tema].splash; v.hidden = false; };
-  $("visor").onclick = function () { this.hidden = true; this.innerHTML = ""; };
+  // Modo gato: K a pantalla completa con la radio que suena. La pantalla no se apaga mientras está abierto.
+  var candado = null;
+  function despierta() {
+    if ($("visor").hidden || document.hidden || !navigator.wakeLock) return;
+    navigator.wakeLock.request("screen").then(function (c) { if ($("visor").hidden) c.release(); else candado = c; }).catch(function () {});
+  }
+  function modoGato() { $("visorArte").innerHTML = window.TEMAS[tema].splash; $("visor").hidden = false; despierta(); }
+  function salirGato() { $("visor").hidden = true; $("visorArte").innerHTML = ""; if (candado) { candado.release().catch(function () {}); candado = null; } }
+  $("arte").onclick = $("bGato").onclick = modoGato;
+  $("visorArte").onclick = $("vCerrar").onclick = salirGato;
+  $("vPlay").onclick = alternar;
+  document.addEventListener("visibilitychange", despierta);
   setTimeout(quitarSplash, 8000);
   // Al pasar a segundo plano se detienen las animaciones (el audio sigue)
   document.addEventListener("visibilitychange", function () { document.body.classList.toggle("oculta", document.hidden); });

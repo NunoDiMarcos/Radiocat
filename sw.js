@@ -1,5 +1,5 @@
 // Guarda la interfaz para que abra rápido. El audio y el buscador van siempre por red.
-const V = "radio-v10";
+const V = "radio-v11";
 const F = ["./", "index.html", "estilo.css", "app.js", "config.js", "idiomas.js", "temas.js", "tema-tejado.js", "tema-joseon.js", "tema-ramen.js", "tema-muralla.js", "tema-nube.js", "tema-monaco.js", "tema-ecuador.js", "tema-murcia.js", "tema-pr.js", "tema-walkman.js", "splash.jpg", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("radio-") && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
