@@ -16,7 +16,7 @@
 <div id="visor" hidden>
   <div id="visorArte"></div>
   <button id="vCerrar" class="redondo" aria-label="Cerrar">✕</button>
-  <div id="visorPie"><div class="txt"><b id="vNombre"></b><span id="vEstado"></span></div><button id="vPlay" aria-label="Play / Stop">▶</button></div>
+  <div id="visorPie"><div id="vu" aria-hidden="true"></div><div class="txt"><b id="vNombre"></b><span id="vEstado"></span></div><button id="vPlay" aria-label="Play / Stop">▶</button></div>
 </div>
 <div id="splash"><div class="titulo"><h1>Radio K</h1><p>라디오 · ラジオ</p></div><p class="firma"></p></div>
 <main>
@@ -29,6 +29,20 @@
   <p id="vacio" class="sub" hidden></p>
   <button id="bAnadir" class="principal">＋ <span data-t="anadir"></span></button>
 </main>
+<div id="fallo" role="alert" hidden>
+  <b id="fTitulo"></b><p id="fTexto" class="sub"></p>
+  <div class="opciones"><button type="button" id="fReintentar" data-t="reintentar"></button><button type="button" id="fBuscarOtro" data-t="otroenlace"></button><button type="button" id="fCerrar" data-t="cerrar"></button></div>
+</div>
+<div id="tuto" role="dialog" aria-modal="true" hidden>
+  <div id="tutoCaja">
+    <img id="tutoImg" alt="">
+    <div id="tutoIcono"></div>
+    <h2 id="tutoTitulo"></h2>
+    <p id="tutoTexto"></p>
+    <div id="tutoPuntos"></div>
+    <div class="linea"><button type="button" id="tutoSaltar" data-t="saltar"></button><button type="button" id="tutoSig" class="principal"></button></div>
+  </div>
+</div>
 <footer id="player">
   <div class="txt"><b id="nombre"></b><span id="estado"></span></div>
   <div id="eq"><i></i><i></i><i></i><i></i><i></i></div>
@@ -56,16 +70,30 @@
   <button class="cerrar" data-t="cerrar"></button>
 </section>
 <section id="hAjustes" class="hoja">
-  <h2 data-t="ajustes"></h2>
-  <h3 data-t="idioma"></h3><div class="opciones" id="opIdioma"></div>
-  <h3 data-t="tema"></h3><div class="opciones"><button type="button" id="bTemas" data-t="cambiartema"></button></div>
-  <h3 data-t="copia"></h3>
-  <p class="sub" data-t="copiainfo"></p>
-  <div class="opciones"><button type="button" id="bCopiar" data-t="copiar"></button><button type="button" id="bRecuperar" data-t="recuperar"></button></div>
-  <input id="fichero" type="file" accept=".txt,.json,text/plain,application/json" hidden>
-  <div id="ayuda"></div>
-  <p class="firma"></p>
-  <p class="version">Radio K · v12</p>
+  <h2 id="tAjustes"></h2>
+  <div id="menu" class="menu">
+    <button type="button" id="mTuto">🐾 <span data-t="tutorial"></span></button>
+    <button type="button" data-sec="ayuda">📖 <span data-t="instrucciones"></span></button>
+    <button type="button" data-sec="copia">💾 <span data-t="copia"></span></button>
+    <button type="button" data-sec="aspecto">🎨 <span data-t="aspecto"></span></button>
+    <button type="button" data-sec="acerca">ℹ️ <span data-t="acerca"></span></button>
+  </div>
+  <div class="seccion" data-sec="ayuda" hidden><div id="ayuda"></div></div>
+  <div class="seccion" data-sec="copia" hidden>
+    <p class="sub" data-t="copiainfo"></p>
+    <div class="opciones"><button type="button" id="bCopiar" data-t="copiar"></button><button type="button" id="bRecuperar" data-t="recuperar"></button></div>
+    <input id="fichero" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+  </div>
+  <div class="seccion" data-sec="aspecto" hidden>
+    <h3 data-t="idioma"></h3><div class="opciones" id="opIdioma"></div>
+    <h3 data-t="tema"></h3><div class="opciones"><button type="button" id="bTemas" data-t="cambiartema"></button></div>
+    <h3 data-t="sonido"></h3><div class="opciones" id="opSonido"></div>
+  </div>
+  <div class="seccion" data-sec="acerca" hidden>
+    <p class="firma"></p>
+    <p class="version">Radio K · v13</p>
+  </div>
+  <button type="button" id="bVolver" class="cerrar" data-t="volver" hidden></button>
   <button class="cerrar" data-t="cerrar"></button>
 </section>
 <section id="hTemas" class="hoja">

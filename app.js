@@ -4,8 +4,15 @@
   var audio = $("audio"), CLAVE = "radioDeluxe.ios.v1";
   var lista, actual = null, quiere = false, reintentos = 0, reloj = null, editando = -1, claveEstado = "toca", idioma, tema;
 
-  function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function escribir(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  // La copia de pruebas (dirección con "pruebas") guarda sus datos aparte
+  var PREF = /pruebas/i.test(location.pathname) ? "pruebas." : "";
+  function leer(k) { try { return localStorage.getItem(PREF + k); } catch (e) { return null; } }
+  function escribir(k, v) { try { localStorage.setItem(PREF + k, v); return true; } catch (e) { return false; } }
+  if (PREF) {
+    document.title = "K Pruebas";
+    document.querySelector('meta[name="apple-mobile-web-app-title"]').content = "K Pruebas";
+    document.querySelector(".version").textContent += " · PRUEBAS";
+  }
   try { lista = JSON.parse(leer(CLAVE)); } catch (e) {}
   if (!Array.isArray(lista)) lista = window.EMISORAS_INICIALES.slice();
   idioma = leer("radioK.idioma") || (/^es/i.test(navigator.language) ? "es" : "en");
@@ -22,6 +29,9 @@
   function estado(clave, fase) {
     claveEstado = clave; $("estado").textContent = $("vEstado").textContent = t(clave);
     ["parado", "conectando", "sonando", "error"].forEach(function (f) { document.body.classList.toggle(f, f === fase); });
+    if (fase !== "conectando") callarDial();
+    verFallo(clave === "sinsenal");
+    medir();
   }
 
   /* ---------- Idioma ---------- */
@@ -34,7 +44,10 @@
     document.querySelectorAll(".firma").forEach(function (p) { p.textContent = window.CREADOR ? t("creado") + " " + window.CREADOR : ""; });
     $("estado").textContent = $("vEstado").textContent = t(claveEstado);
     pintar(); opciones();
+    if (!$("tuto").hidden) verPaso();
+    seccionActual();
   }
+  function seccionActual() { var s = document.querySelector(".seccion:not([hidden])"); $("tAjustes").textContent = t(s ? { ayuda: "instrucciones", copia: "copia", aspecto: "aspecto", acerca: "acerca" }[s.dataset.sec] : "ajustes"); }
   function opciones() {
     function rellenar(id, items, activo, alElegir) {
       $(id).innerHTML = "";
@@ -44,6 +57,7 @@
       });
     }
     rellenar("opIdioma", [["es", "Español"], ["en", "English"]], idioma, function (v) { idioma = v; escribir("radioK.idioma", v); traducir(); });
+    rellenar("opSonido", [["1", t("si")], ["0", t("no")]], sonido ? "1" : "0", function (v) { sonido = v === "1"; escribir("radioK.sonido", v); opciones(); if (sonido) sonarDial(); });
     var corrido = $("opTema").scrollLeft;
     rellenar("opTema", window.LISTA_TEMAS.filter(function (id) { return window.TEMAS[id]; })
       .map(function (id) { return [id, window.TEMAS[id].nombre[idioma]]; }), tema, function (v) { ponerTema(v); escribir("radioK.tema", v); opciones(); });
@@ -64,6 +78,8 @@
     Object.keys(def.colores).forEach(function (k) { raiz.setProperty(k, def.colores[k]); });
     $("arte").innerHTML = def.cabecera;
     document.querySelector('meta[name="theme-color"]').content = def.colores["--fondo"];
+    var estilo = def.vu || { walkman: "agujas", monaco: "agujas", nube: "neon", pr: "neon" }[tema] || "faroles";
+    document.body.dataset.tema = tema; document.body.dataset.vu = estilo; montarVu(estilo);
     var css = $("cssTema") || document.head.appendChild(nodo("style"));
     css.id = "cssTema"; css.textContent = def.css || "";
   }
@@ -116,7 +132,7 @@
       var b = nodo("button"), logo = nodo("span", "logo"), texto = nodo("span", "datos"); ponerLogo(logo, e);
       texto.appendChild(nodo("b", "", e.nombre)); texto.appendChild(nodo("span", "", e.nota || "Online"));
       b.appendChild(logo); b.appendChild(texto); li._e = e;
-      b.onclick = function () { sintonizar(e); };
+      b.onclick = function () { tocar(e); };
       var m = nodo("button", "mas", "•••"); m.setAttribute("aria-label", t("editar") + " " + e.nombre);
       m.onclick = function () { abrirFormulario(i); };
       var f = nodo("button", "fav" + (e.fav ? " si" : ""), e.fav ? "★" : "☆");
@@ -129,7 +145,7 @@
     $("bPlay").textContent = $("vPlay").textContent = quiere ? "■" : "▶";
     marcarPruebas();
   }
-  function sintonizar(e) { actual = e; quiere = true; reintentos = 0; arrancar(); pintar(); }
+  function sintonizar(e) { actual = e; escribir("radioK.ultima", e.url); quiere = true; reintentos = 0; arrancar(); pintar(); }
   function arrancar() {
     clearTimeout(reloj); estado("conectando", "conectando");
     audio.src = actual.url;
@@ -175,6 +191,109 @@
   }
   try { navigator.audioSession.type = "playback"; } catch (e) {}
 
+  // Al elegir otra emisora con el dedo suena un "sintonizando" mientras conecta
+  function tocar(e) { var otra = !actual || actual.url !== e.url || !quiere; sintonizar(e); if (otra) sonarDial(); }
+  var ctx = null, dial = null, sonido = leer("radioK.sonido") !== "0";
+  function sonarDial() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!sonido || !AC) return;
+    try {
+      callarDial();
+      ctx = ctx || new AC(); ctx.resume();
+      var t0 = ctx.currentTime, dura = .7, salida = ctx.createGain();
+      salida.gain.setValueAtTime(0, t0); salida.gain.linearRampToValueAtTime(.16, t0 + .04);
+      salida.gain.setValueAtTime(.16, t0 + dura - .2); salida.gain.linearRampToValueAtTime(0, t0 + dura);
+      salida.connect(ctx.destination);
+      var buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dura), ctx.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (.55 + .45 * Math.sin(i / 900));
+      var ruido = ctx.createBufferSource(), filtro = ctx.createBiquadFilter(); ruido.buffer = buf;
+      filtro.type = "bandpass"; filtro.Q.value = 1.4;
+      filtro.frequency.setValueAtTime(500, t0); filtro.frequency.exponentialRampToValueAtTime(3400, t0 + .35); filtro.frequency.exponentialRampToValueAtTime(1200, t0 + dura);
+      ruido.connect(filtro); filtro.connect(salida);
+      var pito = ctx.createOscillator(), vol = ctx.createGain(); vol.gain.value = .28;
+      pito.frequency.setValueAtTime(2200, t0); pito.frequency.exponentialRampToValueAtTime(380, t0 + .3); pito.frequency.exponentialRampToValueAtTime(1150, t0 + .6);
+      pito.connect(vol); vol.connect(salida);
+      ruido.start(t0); pito.start(t0); pito.stop(t0 + dura);
+      var yo = dial = { salida: salida, empezado: Date.now() };
+      ruido.onended = function () { salida.disconnect(); if (dial === yo) dial = null; if (!dial) ctx.suspend(); };
+    } catch (e) {}
+  }
+  // Se apaga en cuanto entra la radio (dejando oír al menos un instante)
+  function callarDial() {
+    if (!dial) return;
+    var g = dial.salida.gain, queda = Math.max(0, .25 - (Date.now() - dial.empezado) / 1000), t0 = ctx.currentTime;
+    try { g.cancelScheduledValues(t0); g.setValueAtTime(g.value, t0 + queda); g.linearRampToValueAtTime(0, t0 + queda + .12); } catch (e) {}
+  }
+
+  /* ---------- Aviso cuando una radio falla ---------- */
+  function verFallo(si) {
+    $("fallo").hidden = !(si && actual);
+    if ($("fallo").hidden) return;
+    $("fTitulo").textContent = t("nosuena").replace("{n}", actual.nombre);
+    $("fTexto").textContent = t(navigator.onLine === false ? "sininternet" : "nocontesta");
+  }
+  $("fReintentar").onclick = function () { if (actual) tocar(actual); };
+  $("fCerrar").onclick = function () { verFallo(false); };
+  $("fBuscarOtro").onclick = function () {
+    var nombre = actual ? actual.nombre : "";
+    verFallo(false); salirGato(); abrirFormulario(-1); $("q").value = nombre; buscar();
+  };
+
+  /* ---------- Vúmetro (simulado: no mide el sonido real) ---------- */
+  var piezas = [], nivel = [0, 0], meta = [0, 0], cuadro = null, proximo = 0;
+  var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function montarVu(estilo) {
+    var n = estilo === "agujas" ? 2 : estilo === "neon" ? 24 : 11, html = "";
+    for (var i = 0; i < n; i++) html += estilo === "agujas" ? '<div class="dial"><u></u><em>' + (i ? "R" : "L") + "</em><s></s></div>" : "<i></i>";
+    $("vu").innerHTML = html;
+    piezas = Array.prototype.slice.call($("vu").querySelectorAll(estilo === "agujas" ? ".dial" : "i"));
+    pintarVu();
+  }
+  function pintarVu() {
+    var chicas = $("eq").children, n = piezas.length;
+    function poner(el, v) { el.style.setProperty("--n", Math.max(0, Math.min(1, v)).toFixed(3)); }
+    piezas.forEach(function (p, i) {
+      if (n === 2) return poner(p, nivel[i]);
+      var centro = 1 - Math.abs(i - (n - 1) / 2) / n, onda = .75 + .25 * Math.sin(Date.now() / 130 + i * 1.7);
+      poner(p, nivel[i < n / 2 ? 0 : 1] * centro * onda * 1.25);
+    });
+    for (var k = 0; k < chicas.length; k++) poner(chicas[k], nivel[k % 2] * (.7 + .3 * Math.sin(Date.now() / 110 + k * 2)) * 1.15);
+  }
+  function animar(ahora) {
+    cuadro = null;
+    var suena = document.body.classList.contains("sonando") && !document.hidden;
+    if (ahora > proximo) {
+      proximo = ahora + 90 + Math.random() * 110;
+      var golpe = Math.random() < .22 ? .3 : 0;
+      meta = suena ? [.28 + Math.random() * .45 + golpe, .28 + Math.random() * .45 + golpe] : [0, 0];
+    }
+    if (!suena) meta = [0, 0];
+    nivel = nivel.map(function (v, i) { return v + (meta[i] - v) * (meta[i] > v ? .35 : .12); });
+    pintarVu();
+    if (suena || nivel[0] + nivel[1] > .02) cuadro = requestAnimationFrame(animar);
+    else { nivel = [0, 0]; pintarVu(); }
+  }
+  function medir() {
+    if (quieto) { nivel = document.body.classList.contains("sonando") ? [.55, .55] : [0, 0]; return pintarVu(); }
+    if (!cuadro) cuadro = requestAnimationFrame(animar);
+  }
+  document.addEventListener("visibilitychange", medir);
+
+  /* ---------- Tutorial ---------- */
+  var paso = 0, ICONOS = ["▶", "＋", "✋", "⛶"];
+  function verPaso() {
+    var p = t("pasos")[paso];
+    $("tutoImg").src = "mini-" + tema + ".jpg";
+    $("tutoIcono").textContent = ICONOS[paso];
+    $("tutoTitulo").textContent = p[0]; $("tutoTexto").textContent = p[1];
+    $("tutoSig").textContent = t(paso === ICONOS.length - 1 ? "empezar" : "siguiente");
+    $("tutoPuntos").innerHTML = ICONOS.map(function (x, i) { return "<i" + (i === paso ? ' class="si"' : "") + "></i>"; }).join("");
+  }
+  function tutorial() { paso = 0; verPaso(); $("tuto").hidden = false; }
+  function finTutorial() { $("tuto").hidden = true; escribir("radioK.tuto", "1"); }
+  $("tutoSig").onclick = function () { if (paso < ICONOS.length - 1) { paso++; verPaso(); } else finTutorial(); };
+  $("tutoSaltar").onclick = finTutorial;
+
   /* ---------- Hojas ---------- */
   function abrir(id) { $(id).classList.add("abierta"); $("velo").hidden = false; }
   function cerrar() {
@@ -202,7 +321,15 @@
     abrir("hAnadir");
   }
   $("bAnadir").onclick = function () { abrirFormulario(-1); };
-  $("bAjustes").onclick = function () { abrir("hAjustes"); };
+  function seccion(id) {
+    $("menu").hidden = !!id; $("bVolver").hidden = !id;
+    document.querySelectorAll(".seccion").forEach(function (s) { s.hidden = s.dataset.sec !== id; });
+    $("tAjustes").textContent = t(id ? { ayuda: "instrucciones", copia: "copia", aspecto: "aspecto", acerca: "acerca" }[id] : "ajustes");
+    $("hAjustes").scrollTop = 0;
+  }
+  document.querySelectorAll("#menu [data-sec]").forEach(function (b) { b.onclick = function () { seccion(b.dataset.sec); }; });
+  $("mTuto").onclick = function () { cerrar(); tutorial(); };
+  $("bAjustes").onclick = function () { seccion(""); abrir("hAjustes"); };
   $("velo").onclick = cerrar;
   // Selector de temas: panel bajo, encima del reproductor, para ver el cambio al momento
   function colocarTemas() { $("hTemas").style.bottom = "calc(env(safe-area-inset-bottom) + " + ($("player").offsetHeight + 22) + "px)"; }
@@ -212,6 +339,7 @@
   };
   if (window.ResizeObserver) new ResizeObserver(colocarTemas).observe($("player"));
   document.querySelectorAll("section.hoja > .cerrar").forEach(function (b) { b.onclick = cerrar; });
+  $("bVolver").onclick = function () { seccion(""); };
   function anadir(e) {
     if (lista.some(function (x) { return x.url === e.url; })) return alert(t("repetida"));
     lista.push(e); soloFav = false; guardar(); pintar(); cerrar();
@@ -292,7 +420,7 @@
         var li = nodo("li", "resultado"), info = nodo("div", "info");
         info.appendChild(nodo("b", "", e.nombre)); info.appendChild(nodo("span", "", [e.nota, s.codec].filter(Boolean).join(" · ")));
         var p = nodo("button", "probar"); p.type = "button"; p.dataset.url = e.url;
-        p.onclick = function () { if (quiere && actual && actual.url === e.url) parar(); else sintonizar(e); };
+        p.onclick = function () { if (quiere && actual && actual.url === e.url) parar(); else tocar(e); };
         var mas = nodo("button", "sumar", "＋ " + t("sumar")); mas.type = "button";
         mas.onclick = function () { anadir(e); };
         li.appendChild(p); li.appendChild(info); li.appendChild(mas); ul.appendChild(li);
@@ -414,6 +542,7 @@
   function quitarSplash() {
     if (quitado) return;
     quitado = true; $("splash").classList.add("fuera");
+    if (!leer("radioK.tuto")) tutorial();
     setTimeout(function () { var s = $("splash").querySelector("svg"); if (s) s.remove(); }, 800);
   }
   // Splash del tema elegido: se muestra cuando su imagen ya está cargada
@@ -445,6 +574,9 @@
   setTimeout(quitarSplash, 8000);
   // Al pasar a segundo plano se detienen las animaciones (el audio sigue)
   document.addEventListener("visibilitychange", function () { document.body.classList.toggle("oculta", document.hidden); });
+  // La última emisora queda preparada: basta con dar al play
+  var ultima = leer("radioK.ultima");
+  actual = lista.find(function (e) { return e.url === ultima; }) || null;
   estado("toca", "parado");
   traducir();
   cargarTemas(function () { ponerTema(leer("radioK.tema")); opciones(); ponerSplash(); });
