@@ -90,7 +90,7 @@
     var favs = lista.filter(function (e) { return e.fav; }).length;
     $("vistas").hidden = !lista.length;
     $("vTodas").className = soloFav ? "" : "si"; $("vFav").className = soloFav ? "si" : "";
-    $("vFav").textContent = "★ " + t("favoritas") + " (" + favs + ")";
+    $("vFav").textContent = "★ " + favs; $("vFav").setAttribute("aria-label", t("favoritas") + ": " + favs);
     var visibles = ordenadas().filter(function (e) { return !soloFav || e.fav; }).filter(function (e) { return llano(e.nombre + " " + (e.nota || "")).indexOf(q) >= 0; });
     $("filtro").hidden = !lista.length;
     $("vacio").hidden = !(lista.length && !visibles.length);
@@ -329,6 +329,9 @@
     img.onload = img.onerror = mostrar; img.src = def.imagen;
   }
   $("splash").onclick = quitarSplash;
+  // Tocar la imagen: el tema a pantalla completa. Otro toque lo cierra; la radio no se para.
+  $("arte").onclick = function () { var v = $("visor"); v.innerHTML = window.TEMAS[tema].splash; v.hidden = false; };
+  $("visor").onclick = function () { this.hidden = true; this.innerHTML = ""; };
   setTimeout(quitarSplash, 8000);
   // Al pasar a segundo plano se detienen las animaciones (el audio sigue)
   document.addEventListener("visibilitychange", function () { document.body.classList.toggle("oculta", document.hidden); });

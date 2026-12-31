@@ -37,7 +37,7 @@ window.temaImagen = function (o) {
     return '<svg viewBox="' + vista + '" preserveAspectRatio="xMidYMid slice"><image href="t-' + o.id + '.jpg" width="672" height="1456"/>' + o.efectos.replace(/ID_/g, prefijo + o.id) + "</svg>";
   }
   o.imagen = "t-" + o.id + ".jpg";
-  o.cabecera = svg("0 " + o.corte + " 672 600", "c");
+  o.cabecera = svg("0 " + (o.corte - 140) + " 672 813", "c");
   o.splash = svg("0 0 672 1456", "s");
   window.registrarTema(o);
 };

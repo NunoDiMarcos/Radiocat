@@ -13,11 +13,14 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
+<div id="visor" role="button" aria-label="Cerrar" hidden></div>
 <div id="splash"><div class="titulo"><h1>Radio K</h1><p>라디오 · ラジオ</p></div><p class="firma"></p></div>
 <main>
   <header><div id="arte"></div><h1>Radio K</h1><button id="bPintar" class="redondo" data-aria="cambiartema">🎨</button><button id="bAjustes" class="redondo" data-aria="ajustes">⚙</button></header>
+  <div class="barra">
   <div id="vistas" class="opciones"><button type="button" id="vTodas" data-t="todas"></button><button type="button" id="vFav"></button></div>
   <input id="filtro" type="search" data-ph="filtrar" data-aria="filtrar" autocomplete="off" enterkeyhint="search">
+  </div>
   <ul id="lista"></ul>
   <p id="vacio" class="sub" hidden></p>
   <button id="bAnadir" class="principal">＋ <span data-t="anadir"></span></button>
@@ -55,7 +58,7 @@
   <input id="fichero" type="file" accept=".txt,.json,text/plain,application/json" hidden>
   <div id="ayuda"></div>
   <p class="firma"></p>
-  <p class="version">Radio K · v7</p>
+  <p class="version">Radio K · v10</p>
   <button class="cerrar" data-t="cerrar"></button>
 </section>
 <section id="hTemas" class="hoja">
