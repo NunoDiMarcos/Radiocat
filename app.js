@@ -46,6 +46,10 @@
     rellenar("opIdioma", [["es", "Español"], ["en", "English"]], idioma, function (v) { idioma = v; escribir("radioK.idioma", v); traducir(); });
     rellenar("opTema", window.LISTA_TEMAS.filter(function (id) { return window.TEMAS[id]; })
       .map(function (id) { return [id, window.TEMAS[id].nombre[idioma]]; }), tema, function (v) { ponerTema(v); escribir("radioK.tema", v); opciones(); });
+    Array.prototype.forEach.call($("opTema").children, function (b, n) {
+      var img = new Image(); img.alt = ""; img.src = "mini-" + window.LISTA_TEMAS.filter(function (id) { return window.TEMAS[id]; })[n] + ".jpg";
+      b.insertBefore(img, b.firstChild);
+    });
   }
 
   /* ---------- Temas ---------- */
@@ -57,6 +61,7 @@
     raiz.cssText = "";
     Object.keys(def.colores).forEach(function (k) { raiz.setProperty(k, def.colores[k]); });
     $("arte").innerHTML = def.cabecera;
+    document.querySelector('meta[name="theme-color"]').content = def.colores["--fondo"];
     var css = $("cssTema") || document.head.appendChild(nodo("style"));
     css.id = "cssTema"; css.textContent = def.css || "";
   }
@@ -71,15 +76,27 @@
   }
 
   /* ---------- Lista y reproducción ---------- */
+  // Sin tildes ni mayúsculas, para buscar
+  function llano(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  // Favoritas primero; dentro de cada grupo se respeta el orden en que se añadieron
+  function ordenadas() { return lista.filter(function (e) { return e.fav; }).concat(lista.filter(function (e) { return !e.fav; })); }
   function pintar() {
     $("lista").innerHTML = "";
-    lista.forEach(function (e, i) {
+    var q = llano($("filtro").value.trim());
+    var visibles = ordenadas().filter(function (e) { return llano(e.nombre + " " + (e.nota || "")).indexOf(q) >= 0; });
+    $("filtro").hidden = !lista.length;
+    $("vacio").hidden = !(lista.length && !visibles.length);
+    visibles.forEach(function (e) {
+      var i = lista.indexOf(e);
       var li = nodo("li", "fila" + (actual && actual.url === e.url ? " actual" : ""));
       var b = nodo("button"); b.appendChild(nodo("b", "", e.nombre)); b.appendChild(nodo("span", "", e.nota || "Online"));
       b.onclick = function () { sintonizar(e); };
       var m = nodo("button", "mas", "•••"); m.setAttribute("aria-label", t("editar") + " " + e.nombre);
       m.onclick = function () { abrirFormulario(i); };
-      li.appendChild(b); li.appendChild(m); $("lista").appendChild(li);
+      var f = nodo("button", "fav" + (e.fav ? " si" : ""), e.fav ? "★" : "☆");
+      f.setAttribute("aria-label", t("favorita") + " " + e.nombre); f.setAttribute("aria-pressed", !!e.fav);
+      f.onclick = function () { e.fav = !e.fav; guardar(); pintar(); };
+      li.appendChild(b); li.appendChild(f); li.appendChild(m); $("lista").appendChild(li);
     });
     $("nombre").textContent = actual ? actual.nombre : t("elige");
     $("bPlay").textContent = quiere ? "■" : "▶";
@@ -114,11 +131,12 @@
   audio.addEventListener("pause", function () {
     if (quiere && audio.paused && audio.readyState > 2 && !audio.ended) { quiere = false; clearTimeout(reloj); estado("pausa", "parado"); pintar(); }
   });
-  function alternar() { if (quiere) parar(); else if (actual || lista[0]) sintonizar(actual || lista[0]); }
+  function alternar() { if (quiere) parar(); else if (actual || lista[0]) sintonizar(actual || ordenadas()[0]); }
   function saltar(paso) {
     if (!lista.length) return;
-    var i = lista.findIndex(function (e) { return actual && e.url === actual.url; });
-    sintonizar(lista[(i + paso + lista.length) % lista.length]);
+    var orden = ordenadas();
+    var i = orden.findIndex(function (e) { return actual && e.url === actual.url; });
+    sintonizar(orden[(i + paso + orden.length) % orden.length]);
   }
   $("bPlay").onclick = alternar;
   if ("mediaSession" in navigator) {
@@ -167,6 +185,7 @@
     if (!e.nombre || !/^https:\/\/.+/i.test(e.url)) return alert(t("falta"));
     if (editando < 0) return anadir(e);
     var sonaba = actual && actual.url === lista[editando].url;
+    e.fav = !!lista[editando].fav;
     lista[editando] = e; guardar(); cerrar();
     if (sonaba && quiere) sintonizar(e); else { if (sonaba) actual = e; pintar(); }
   };
@@ -197,12 +216,71 @@
     }).catch(function () { ul.textContent = t("sinred"); });
   };
 
+  /* ---------- Copia de seguridad ---------- */
+  $("filtro").oninput = pintar;
+  $("bCopiar").onclick = function () {
+    var nombre = "radio-k-copia-" + new Date().toISOString().slice(0, 10) + ".txt";
+    var texto = JSON.stringify({ app: "Radio K", emisoras: lista }, null, 2);
+    var archivo = new File([texto], nombre, { type: "text/plain" });
+    // En el iPhone se abre el menú Compartir, con "Guardar en Archivos"
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      navigator.share({ files: [archivo] }).catch(function (err) { if (err.name !== "AbortError") descargar(archivo); });
+    } else descargar(archivo);
+  };
+  function descargar(archivo) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(archivo); a.download = archivo.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+  $("bRecuperar").onclick = function () { $("fichero").value = ""; $("fichero").click(); };
+  $("fichero").onchange = function () {
+    var archivo = this.files[0];
+    if (!archivo) return;
+    var lector = new FileReader();
+    lector.onload = function () {
+      var datos;
+      try { datos = JSON.parse(lector.result).emisoras; } catch (e) {}
+      if (!Array.isArray(datos)) return alert(t("copiamala"));
+      var nuevas = 0;
+      // Se añade lo que falta; no se borra nada de lo que ya hay
+      datos.forEach(function (x) {
+        if (!x || typeof x.nombre !== "string" || typeof x.url !== "string" || !/^https:\/\/.+/i.test(x.url)) return;
+        var ya = lista.find(function (y) { return y.url === x.url; });
+        if (ya) { ya.fav = ya.fav || !!x.fav; return; }
+        lista.push({ nombre: x.nombre, url: x.url, nota: typeof x.nota === "string" ? x.nota : "", fav: !!x.fav }); nuevas++;
+      });
+      guardar(); pintar(); alert(t("recuperadas").replace("{n}", nuevas));
+    };
+    lector.readAsText(archivo);
+  };
+
   /* ---------- Arranque ---------- */
-  function quitarSplash() { $("splash").classList.add("fuera"); }
+  var quitado = false;
+  function quitarSplash() {
+    if (quitado) return;
+    quitado = true; $("splash").classList.add("fuera");
+    setTimeout(function () { var s = $("splash").querySelector("svg"); if (s) s.remove(); }, 800);
+  }
+  // Splash del tema elegido: se muestra cuando su imagen ya está cargada
+  function ponerSplash() {
+    var def = window.TEMAS[tema], img = new Image(), hecho = false;
+    function mostrar() {
+      if (hecho || quitado || !def) return;
+      hecho = true;
+      $("splash").insertAdjacentHTML("afterbegin", def.splash);
+      $("splash").classList.add("listo");
+      setTimeout(quitarSplash, 3400);
+    }
+    if (!def) return quitarSplash();
+    img.onload = img.onerror = mostrar; img.src = def.imagen;
+  }
   $("splash").onclick = quitarSplash;
-  setTimeout(quitarSplash, 3400);
+  setTimeout(quitarSplash, 8000);
+  // Al pasar a segundo plano se detienen las animaciones (el audio sigue)
+  document.addEventListener("visibilitychange", function () { document.body.classList.toggle("oculta", document.hidden); });
   estado("toca", "parado");
   traducir();
-  cargarTemas(function () { ponerTema(leer("radioK.tema")); opciones(); });
+  cargarTemas(function () { ponerTema(leer("radioK.tema")); opciones(); ponerSplash(); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
